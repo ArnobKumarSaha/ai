@@ -1,6 +1,6 @@
 ---
 allowed-tools: Bash
-description: "Update Go module deps, tidy, vendor, commit, push. Usage: /update-deps <org> <repo> <dep-org/dep-repo>@<ref> [...]"
+description: "Update Go module deps, tidy, vendor, commit, push. Usage: /repo:update-deps <org> <repo> <dep-org/dep-repo>@<ref> [...]"
 ---
 
 Run this bash script exactly as written. Do not explain, do not summarize — just execute it and print its output.
@@ -25,8 +25,8 @@ declare -A ORG_MAP=(
 ARGS=($ARGUMENTS)
 
 if [[ ${#ARGS[@]} -lt 3 ]]; then
-  echo "Usage: /update-deps <org> <repo> <dep-org/dep-repo>@<ref> [...]"
-  echo "Example: /update-deps kubedb installer kubedb.dev/apimachinery@master kubestash.dev/apimachinery@master"
+  echo "Usage: /repo:update-deps <org> <repo> <dep-org/dep-repo>@<ref> [...]"
+  echo "Example: /repo:update-deps kubedb installer kubedb.dev/apimachinery@master kubestash.dev/apimachinery@master"
   exit 1
 fi
 

@@ -12,7 +12,7 @@ and importing the Rancher cluster into ByteBuilders are manual/API steps, not co
 Arguments: `$ARGUMENTS` — the target VM IP, optionally followed by a context name.
 Examples:
 - "make a rancher on 74.207.230.106"
-- "/make-rancher 10.2.0.180 rancher-mgmt"
+- "/cluster:make-rancher 10.2.0.180 rancher-mgmt"
 
 Parse `IP` = the IPv4 address (required; if missing, stop and ask me) and `NAME` = the
 kubeconfig context/file name (optional, defaults to the remote hostname).

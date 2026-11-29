@@ -23,7 +23,8 @@ for item in "${ITEMS[@]}"; do
     continue
   fi
   if [[ -d "${SRC}/${item}" ]]; then
-    rsync -a --delete "${SRC}/${item}/" "${DST}/${item}/"
+    # skills/synced is org-provisioned by Claude Code; excluded paths are also protected from --delete on push.
+    rsync -a --delete --exclude '/synced/' "${SRC}/${item}/" "${DST}/${item}/"
   else
     cp "${SRC}/${item}" "${DST}/${item}"
   fi

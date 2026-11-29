@@ -1,6 +1,6 @@
 ---
 allowed-tools: Bash
-description: Tag repos with a new semver tag. Usage: /tag-repo <org> <tag> <repo1> [repo2 ...]
+description: Tag repos with a new semver tag. Usage: /repo:tag <org> <tag> <repo1> [repo2 ...]
 ---
 
 Run this bash script exactly as written. Do not explain, do not summarize — just execute it and print its output.
@@ -8,21 +8,12 @@ Run this bash script exactly as written. Do not explain, do not summarize — ju
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
-
-declare -A ORG_MAP=(
-  [bytebuilders]="go.bytebuilders.dev"
-  [appscode]="go.appscode.dev"
-  [kubedb]="kubedb.dev"
-  [opscenter]="go.opscenter.dev"
-  [kubeops]="kubeops.dev"
-  [kmodules]="kmodules.xyz"
-  [gomodules]="gomodules.xyz"
-)
+source "$HOME/.claude/scripts/repo-lib.bash"
 
 ARGS=($ARGUMENTS)
 
 if [[ ${#ARGS[@]} -lt 3 ]]; then
-  echo "Usage: /tag-repo <org> <tag> <repo1> [repo2 ...]"
+  echo "Usage: /repo:tag <org> <tag> <repo1> [repo2 ...]"
   exit 1
 fi
 
@@ -30,13 +21,9 @@ ORG="${ARGS[0]}"
 TAG="${ARGS[1]}"
 REPOS=("${ARGS[@]:2}")
 
-ORG_PATH="${ORG_MAP[$ORG]:-}"
-if [[ -z "$ORG_PATH" ]]; then
-  ORG_PATH=$(find ~/go/src -maxdepth 1 -type d -iname "*${ORG}*" -printf '%f\n' 2>/dev/null | head -1)
-  if [[ -z "$ORG_PATH" ]]; then
-    echo "ERROR: org '$ORG' not found. Add it to ORG_MAP or check ~/go/src/"
-    exit 1
-  fi
+if ! ORG_PATH=$(resolveOrgPath "$ORG"); then
+  echo "ERROR: org '$ORG' not found. Add it to resolveOrgPath in ~/.claude/scripts/repo-lib.bash or check ~/go/src/"
+  exit 1
 fi
 
 BASE="$HOME/go/src/$ORG_PATH"
@@ -52,15 +39,8 @@ for REPO in "${REPOS[@]}"; do
     continue
   fi
 
-  cd "$REPO_DIR"
-
-  if ! git checkout master -q 2>&1; then
-    printf '%-30s %s\n' "$REPO" "ERROR: checkout master failed"
-    continue
-  fi
-
-  if ! git pull origin master -q 2>&1; then
-    printf '%-30s %s\n' "$REPO" "ERROR: git pull failed"
+  if ! syncRepo "$REPO_DIR" master; then
+    printf '%-30s %s\n' "$REPO" "ERROR: $SYNC_ERR"
     continue
   fi
 
@@ -99,7 +79,7 @@ for REPO in "${REPOS[@]}"; do
         printf '%-30s %s\n' "$REPO" "ERROR: push failed"
       fi
     else
-      printf '%-30s %s\n' "$REPO" "ERROR: tag exists — use /retag-repo"
+      printf '%-30s %s\n' "$REPO" "ERROR: tag exists — use /repo:retag"
     fi
   fi
 done
