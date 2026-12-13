@@ -41,10 +41,10 @@ if [ -z "$README" ]; then
 fi
 
 # Extract the cert-manager apply line
-CERT_LINE=$(printf '%s\n' "$README" | grep -E 'kubectl apply -f .*cert-manager\.yaml' | head -1)
+# Newer installers (e.g. ace-installer v2026.11.15) drop the separate cert-manager step.
+CERT_LINE=$(printf '%s\n' "$README" | grep -E 'kubectl apply -f .*cert-manager\.yaml' | head -1 || true)
 if [ -z "$CERT_LINE" ]; then
-  echo "Could not find cert-manager apply line in readme" >&2
-  exit 1
+  echo "No cert-manager apply line in readme; skipping that step" >&2
 fi
 
 # Extract the fenced code block under "## Deploy ACE", minus the trailing interactive watch
@@ -52,7 +52,7 @@ DEPLOY=$(printf '%s\n' "$README" | awk '
   /^## Deploy ACE/ { found=1; next }
   found && /^```/  { if (!started) { started=1; next } else { exit } }
   found && started { print }
-' | grep -v '^watch ')
+' | { grep -v '^watch ' || true; })
 
 # Strip prose lines and the single-node-skippable LoadBalancer Service heredoc
 # (make-k3s.bash always creates a single-node cluster, so that svc is never needed).
