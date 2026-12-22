@@ -16,7 +16,8 @@ BRANCH="${BRANCH// /}"
 [[ -z "$BRANCH" ]] && BRANCH="master"
 
 REPOS=(
-  b3 akp-crd-manager catalog-manager installer lib-selfhost
+  b3 akp-crd-manager catalog-manager installer lib-selfhost audit
+  license-proxyserver iam cloud-be authz-model outbox-syncer resource-model
 )
 
 printf '%-20s %-10s %s\n' "REPO" "BRANCH" "OUTCOME"

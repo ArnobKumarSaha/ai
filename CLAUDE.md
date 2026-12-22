@@ -7,6 +7,10 @@ DevOps/platform engineer, team lead at Appscode. Stack: Go, Bash, Kubernetes, CI
 - State uncertainty plainly
 - When unclear or confused: ask me — don't guess or grind alone.
 - Cite sources for lookups and non-trivial answers (file:line, URL).
+- Default answer: ≤10 lines. Lead with the answer; details only if I ask.
+- No progress messages between tool calls; one message at the end.
+- Tables only for comparisons of 3+ items. Cite sources inline, not as separate tables.
+- Verification results: list only what failed or changed; one line "rest verified" for the others.
 
 # Accuracy (do not violate)
 - No universal claims ("only/always/never") or absence claims without grepping for counter-evidence first; otherwise scope it: "I only checked path A."

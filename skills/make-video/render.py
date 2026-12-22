@@ -114,9 +114,11 @@ def render(slides, out_dir, name, footer, voice="af_heart", speed=1.0, hold=1.5,
     # single encode, Main profile, no B-frames, 1s GOP, no embedded subtitle track (.srt sidecar):
     # stream-copy concat and High+B-frames+mov_text both stalled the user's player mid-video
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", il, "-i", audio,
-                    "-map", "0:v", "-map", "1:a", "-fps_mode", "cfr", "-r", "24", "-c:v", "libx264", "-profile:v", "main",
+                    # trim in the filter, not -t: output -t ended the video ~4s before the audio on a 13 min render
+                    "-map", "0:v", "-map", "1:a", "-vf", f"fps=24,trim=duration={t0:.3f},setpts=PTS-STARTPTS",
+                    "-fps_mode", "cfr", "-r", "24", "-c:v", "libx264", "-profile:v", "main",
                     "-level", "4.0", "-bf", "0", "-g", "24", "-keyint_min", "24", "-sc_threshold", "0", "-crf", "20",
-                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-t", f"{t0:.3f}", final], check=True)
+                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", final], check=True)
     vd = float(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=duration", "-of", "csv=p=0", final]).strip())
     sil = subprocess.run(["ffmpeg", "-hide_banner", "-i", final, "-af", f"silencedetect=n=-45dB:d={hold + 3}", "-f", "null", "-"],
                          capture_output=True, text=True).stderr
