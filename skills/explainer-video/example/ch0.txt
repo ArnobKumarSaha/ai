@@ -1,0 +1,12 @@
+# miss
+Ask the {db}database for a price, and it {slow}takes a while. Ask again, and it takes the {again}same while again. So we put a small memory {cache}in between.
+
+The first question still goes {through}all the way. But on the way back, the answer {keep}stays here.
+
+# guess
+Now the price changes in the database. {pred}You ask the cache. What do you get? {count}
+{pause 4}
+The {old}old price. So every answer needs a {ttl}TTL, a time to live.
+
+# map0
+{tick}Hit, and miss. {next}Next: how a cache forgets.
