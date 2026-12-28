@@ -6,7 +6,9 @@ The first question still goes {through}all the way. But on the way back, the ans
 # guess
 Now the price changes in the database. {pred}You ask the cache. What do you get? {count}
 {pause 4}
-The {old}old price. So every answer needs a {ttl}TTL, a time to live.
+{speed 0.88} The {old}old price.
+
+So every answer needs a {ttl}TTL, a time to live.
 
 # map0
 {tick}Hit, and miss. {next}Next: how a cache forgets.

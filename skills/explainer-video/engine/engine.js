@@ -5,6 +5,7 @@ const K = {msg: '#ff8552', ok: '#5fd6a0', sub: '#6cc4ff', acc: '#b99cff', warn: 
 const tl = gsap.timeline({paused: true}), FNS = [], SFX = [], NS = 'http://www.w3.org/2000/svg';
 const $ = (p, cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; p.appendChild(d); return d; };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const V3 = (window.MAP || {}).style === 3, CHAP = ((window.MAP || {}).chapters || [])[window.CH] || {}, KEEP = {}, CARRY = [];
 const uid = (() => { let i = 0; return () => 'u' + ++i; })();
 
 class Scene {
@@ -14,8 +15,9 @@ class Scene {
     this.root = $(document.getElementById('stage'), 'scene'); this.cam = $(this.root, 'cam'); this.hud = $(this.root, 'hud');
     this.svg = this.mksvg(this.cam); this.p = this.cam;
     gsap.set(this.root, {autoAlpha: 0});
-    tl.to(this.root, {autoAlpha: 1, duration: .35, ease: 'none'}, this.start);
-    if (this.end < TL.dur - .1) tl.to(this.root, {autoAlpha: 0, duration: .3, ease: 'none'}, this.end - .3);
+    this.fadeIn = gsap.to(this.root, {autoAlpha: 1, duration: V3 ? .2 : .35, ease: 'none'}); tl.add(this.fadeIn, this.start);
+    if (this.end < TL.dur - .1) tl.to(this.root, {autoAlpha: 0, duration: .3, ease: 'none'}, V3 ? this.end : this.end - .3);
+    if (V3 && this.end < TL.dur - .1) tl.to(this.hud, {autoAlpha: 0, duration: .15, ease: 'none'}, this.end - .15); /* two titles must not overlap in the cross-fade */
   }
   mksvg(p) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'svg'); s.setAttribute('viewBox', '0 0 1920 1080'); p.appendChild(s); return s; }
   at(c, off = 0) {
@@ -32,6 +34,26 @@ class Scene {
     gsap.set(e, {x, y, xPercent: o.a === 'l' ? 0 : o.a === 'r' ? -100 : -50, yPercent: -50}); return this.reg(e);
   }
   reg(e) { return e; }
+  /* style 3: the same thing travels from one scene into the next */
+  keep(name, e) { KEEP[name] = e; return e; }
+  carry(name, e, o = {}) { if (!KEEP[name]) throw Error(`carry ${this.id}/${name}: no keep before it`); CARRY.push([this, KEEP[name], e, +gsap.getProperty(e, 'x'), +gsap.getProperty(e, 'y'), o.d || .8]); KEEP[name] = e; if (!o.quiet) SFX.push(['whoosh', this.start, .45]); return e; }
+  /* style 3: things that look like what they are; same call as box */
+  shape(kind, l, x, y, w, h, c, o = {}) {
+    const d = '#0d1518', f = `fill="color-mix(in srgb,var(--c) 26%,#0f1a1e)" stroke="var(--c)" stroke-width="4"`, led = (cx, cy, i) => `<circle class="led" cx="${cx}" cy="${cy}" r="6" fill="var(--c)" opacity="${i % 2 ? .45 : 1}"/>`;
+    const r = {
+      server: () => { const u = [[2, 40], [46, h - 48]]; return u.map(([y0, q], i) => `<rect x="2" y="${y0}" width="${w - 4}" height="${q}" rx="12" ${f}/>${i ? '' : led(26, 22, 0) + led(46, 22, 1) + `<path d="M${w - 82} 15h60m-60 14h60" stroke="var(--c)" stroke-width="4" opacity=".45"/>`}`).join(''); },
+      worker: () => `<path d="M${w / 2} 26V8" stroke="var(--c)" stroke-width="5"/><circle cx="${w / 2}" cy="8" r="8" fill="var(--c)"/><rect x="2" y="${h * .42}" width="16" height="${h * .3}" rx="6" fill="var(--c)"/><rect x="${w - 18}" y="${h * .42}" width="16" height="${h * .3}" rx="6" fill="var(--c)"/><rect x="16" y="24" width="${w - 32}" height="${h - 27}" rx="30" ${f}/><g class="n" fill="var(--c)"><circle cx="${w / 2 - 34}" cy="58" r="10"/><circle cx="${w / 2 + 34}" cy="58" r="10"/></g><g class="x" opacity="0" stroke="var(--c)" stroke-width="6" stroke-linecap="round"><path d="M${w / 2 - 42} 50l16 16m0-16l-16 16M${w / 2 + 26} 50l16 16m0-16l-16 16"/></g>`,
+      browser: () => `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="16" ${f}/><path d="M2 44H${w - 2}" stroke="var(--c)" stroke-width="3"/><circle cx="24" cy="23" r="6" fill="var(--c)"/><circle cx="44" cy="23" r="6" fill="var(--c)" opacity=".5"/><rect x="64" y="13" width="${w - 84}" height="20" rx="10" fill="${d}"/>`,
+      db: () => { const q = Math.min(26, h * .16); return `<path d="M2 ${q + 2}V${h - q - 2}A${w / 2 - 2} ${q} 0 0 0 ${w - 2} ${h - q - 2}V${q + 2}" ${f}/><ellipse cx="${w / 2}" cy="${q + 2}" rx="${w / 2 - 2}" ry="${q}" fill="color-mix(in srgb,var(--c) 48%,#0f1a1e)" stroke="var(--c)" stroke-width="4"/>`; },
+    }[kind]();
+    const top = {server: 42, worker: 50, browser: 40, db: 34}[kind], e = this.el('box shp', `<svg width="${w}" height="${h}" style="position:absolute;left:0;top:0;overflow:visible">${r}</svg><div class="l" style="position:relative;font-size:${o.size || 34}px">${esc(l)}</div>` + (o.sub ? `<div class="s" style="position:relative;font-size:${o.ss || 26}px">${esc(o.sub)}</div>` : ''), x, y, {...o, w, h, c, css: `padding-top:${top}px;${o.css || ''}`});
+    if (kind === 'worker') e.face = (cue, bad) => { tl.to(e.querySelector('.n'), {opacity: bad ? 0 : 1, duration: .1}, this.at(cue)); tl.to(e.querySelector('.x'), {opacity: bad ? 1 : 0, duration: .1}, this.at(cue)); return e; };
+    return e;
+  }
+  server(l, x, y, w = 340, h = 200, c = K.sub, o) { return this.shape('server', l, x, y, w, h, c, o); }
+  worker(l, x, y, w = 280, h = 200, c = K.ok, o) { return this.shape('worker', l, x, y, w, h, c, o); }
+  browser(l, x, y, w = 340, h = 220, c = K.fg, o) { return this.shape('browser', l, x, y, w, h, c, o); }
+  db(l, x, y, w = 260, h = 210, c = K.acc, o) { return this.shape('db', l, x, y, w, h, c, o); }
   text(s, x, y, o = {}) { return this.el('t ' + (o.mono ? 'mono ' : '') + (o.head ? 'head ' : ''), o.html ? s : esc(s), x, y, {...o, css: `font-size:${o.size || 34}px;color:${o.color || K.fg};font-weight:${o.weight || (o.head ? 700 : 500)};text-align:${o.a === 'l' ? 'left' : 'center'};${o.css || ''}`}); }
   box(l, x, y, w, h, c = K.sub, o = {}) { return this.el('box ' + (o.dash ? 'dash' : ''), `<div class="l" style="font-size:${o.size || 38}px;${o.mono ? 'font-family:Mono' : ''}">${esc(l)}</div>` + (o.sub ? `<div class="s" style="font-size:${o.ss || 27}px">${esc(o.sub)}</div>` : ''), x, y, {w, h, c, ...o}); }
   chip(s, x, y, c = K.sub, o = {}) { return this.el('chip mono', esc(s), x, y, {c, ...o, css: `font-size:${o.size || 30}px;${o.css || ''}`}); }
@@ -150,19 +172,26 @@ window.autocam = () => {
       B.push([t, b]);
     }
     const uni = (i, n) => B.slice(i, i + n).reduce((a, [, b]) => b[0] > 1e8 ? a : [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], [1e9, 1e9, -1e9, -1e9]);
-    const fit = (b, t) => { const T = s.titled ? 135 : 60, bot = s.predAt && t > s.predAt - .6 ? 765 : 1000, w = b[2] - b[0], h = b[3] - b[1], k = Math.max(.72, Math.min(1.42, 1780 / w, (bot - T) / h)); return {k, x: 960 - k * (b[0] + b[2]) / 2, y: (T + bot) / 2 - k * (b[1] + b[3]) / 2, bot, T}; };
+    const fit = (b, t) => { const T = s.titled ? 135 : 60, bot = s.predAt && t > s.predAt - .6 ? 765 : 1000, w = b[2] - b[0], h = b[3] - b[1], k = Math.max(.72, Math.min(V3 ? 1.7 : 1.42, (V3 ? 1810 : 1780) / w, (bot - T) / h)); return {k, x: 960 - k * (b[0] + b[2]) / 2, y: (T + bot) / 2 - k * (b[1] + b[3]) / 2, bot, T}; };
     const holds = (c, b) => c.x + c.k * b[0] >= 20 && c.x + c.k * b[2] <= 1900 && c.y + c.k * b[1] >= c.T - 18 && c.y + c.k * b[3] <= c.bot + 12;
     let cur = null, last = -9;
     B.forEach(([t], i) => {
-      const near = uni(i, 4), far = uni(i, 14); if (far[0] > 1e8) return; const f = fit(far, t + 1);
+      const near = uni(i, 4), far = uni(i, V3 ? 10 : 14); if (far[0] > 1e8) return; const f = fit(far, t + 1);
       if (!cur) { cur = f; last = t; moves.push([s, s.start, f, 0]); return; }
       if (cur.bot !== f.bot) { cur = f; last = t; moves.push([s, t, f, 1]); return; }
       const must = near[0] < 1e8 && !holds(cur, near), pays = Math.abs(f.k / cur.k - 1) > .1 || Math.hypot(960 * (1 / cur.k - 1 / f.k), (f.y - cur.y)) > 110;
-      if (must || (pays && t - last > 5)) { cur = f; last = t; moves.push([s, t, f, 1]); }
+      if (must || (pays && t - last > (V3 ? 3.5 : 5))) { cur = f; last = t; moves.push([s, t, f, 1]); }
     });
   }
   tl.seek(0, true);
   for (const [s, t, f, d] of moves) d ? tl.to(s.cam, {x: f.x, y: f.y, scale: f.k, duration: 1.3, ease: 'power2.inOut', overwrite: false}, t) : tl.set(s.cam, {x: f.x, y: f.y, scale: f.k}, t);
+  for (const [s, a, e, x, y, d] of CARRY) {
+    tl.seek(s.start - .02, true); const r = a.getBoundingClientRect(), seen = +getComputedStyle(a).opacity > .3 && getComputedStyle(a).visibility !== 'hidden';
+    if (!seen) console.error(`carry into ${s.id}: the kept element is not visible at the end of its scene`);
+    tl.seek(s.start + .001, true); const g = c => +gsap.getProperty(s.cam, c), k = g('scaleX'), z = {x: (r.left + r.width / 2 - g('x')) / k, y: (r.top + r.height / 2 - g('y')) / k, scale: r.width / (e.offsetWidth * k)};
+    tl.fromTo(e, z, {x, y, scale: 1, duration: d, ease: 'power3.inOut', immediateRender: false}, s.start); tl.set(a, {autoAlpha: 0}, s.start); s.fadeIn.kill(); gsap.set(s.root, {autoAlpha: 0}); tl.set(s.root, {autoAlpha: 1}, s.start); /* the carried thing must not dim at the cut */
+  }
+  tl.seek(0, true);
   window.CAM = moves.map(([s, t, f]) => [s.id, +t.toFixed(1), +f.k.toFixed(2)]);
 };
 
@@ -184,6 +213,21 @@ function ideaMap(s, o = {}) { s.manual = 1;
   m.all = c => tl.to([...m.P, ...Object.values(m.ends)], {opacity: 1, duration: .5}, s.at(c));
   return m;
 }
+/* style 3: opens a chapter, about 2.5 s with music; the script needs '# card' + '{pause 2}'. Keeps the traveller as 'job'. */
+function chapterCard(id = 'card') {
+  scene(id, s => { s.manual = 1; const c = K[CHAP.color] || K.sub;
+    const n = s.text(String(window.CH), 400, 540, {head: 1, size: 620, color: c, css: 'opacity:.2'}); tl.fromTo(n, {x: 330}, {x: 430, duration: s.end - s.start, ease: 'none', immediateRender: false}, s.start);
+    const t = s.text(CHAP.title, 720, 480, {head: 1, size: 96, a: 'l'}); s.show(t, .05, 'left');
+    const u = s.el('', '', 720, 570, {a: 'l', w: 1000, h: 8, css: `background:${c};border-radius:4px;transform-origin:left`}); tl.fromTo(u, {scaleX: 0}, {scaleX: 1, duration: s.end - s.start - .3, ease: 'power1.out', immediateRender: false}, s.start); gsap.set(u, {scaleX: 0});
+    const j = MAP.traveller(s, 860, 720); s.show(j, .15, 'pop'); s.keep('job', j); s.sfx('sting', 0);
+  });
+}
+if (V3) {
+  document.body.classList.add('v3', 'bg' + (window.CH % 4)); document.body.style.setProperty('--a', K[CHAP.color] || K.sub); if (['msg', 'bad', 'warn'].includes(CHAP.color)) document.body.style.setProperty('--am', '8%');
+  const P = window.PROG, tot = P.dur.reduce((a, b) => a + b, 0), off = P.dur.slice(0, P.i).reduce((a, b) => a + b, 0), bar = $(document.body, 'prog'); let x = 0;
+  const f = P.dur.map(d => { const q = $(bar, 'pg', '<i></i>'); q.style.cssText = `left:${x / tot * 100}%;width:calc(${d / tot * 100}% - 4px)`; const r = [q.firstChild, x, d]; x += d; return r; });
+  FNS.push(T => f.forEach(([i, a, d]) => { i.style.width = Math.min(1, Math.max(0, (off + T - a) / d)) * 100 + '%'; }));
+}
 /* short map stop at the end of a chapter */
 function mapStop(id, before, now, nextLayers) {
   scene(id, s => {
@@ -195,6 +239,35 @@ function mapStop(id, before, now, nextLayers) {
   });
 }
 window.seek = t => { tl.seek(t, true); FNS.forEach(f => f(t)); };
+/* what the viewer sees, as a string; blinking eyes, wire dots and the progress bar do not count as a change */
+window.sig = () => {
+  const o = [], walk = (n, a) => { const c = getComputedStyle(n); if (c.visibility === 'hidden' || +c.opacity * a < .06 || n.closest('.n')) return; a *= +c.opacity; if (n.tagName === 'circle' && n.parentNode.tagName === 'g' && !n.classList.length) return;
+    const r = n.getBoundingClientRect(); if (r.right > 0 && r.left < 1920 && r.bottom > 0 && r.top < 1080) o.push([r.left / 3 | 0, r.top / 3 | 0, r.width / 3 | 0, r.height / 3 | 0, a * 12 | 0, c.borderTopColor, c.strokeDashoffset, n.childElementCount ? '' : n.textContent].join()); for (const k of n.children) walk(k, a); };
+  walk(document.getElementById('stage'), 1); return o.join('|');
+};
+/* crowding: a solid thing lies on somebody's words, or too many things are on screen */
+const things = s => { /* a row or a column of equal blocks is one thing; dimmed things do not count */
+  const B = [...s.cam.children].filter(e => { const c = getComputedStyle(e); return e.classList.contains('e') && c.visibility !== 'hidden' && +c.opacity >= .5 && e.textContent.trim(); }).map(e => { const r = e.getBoundingClientRect(), k = +gsap.getProperty(s.cam, 'scaleX') || 1; return [(r.left + r.width / 2) / k, (r.top + r.height / 2) / k, e.offsetWidth, e.offsetHeight]; }), g = B.map((_, i) => i), f = i => g[i] === i ? i : f(g[i]), q = (x, y) => Math.abs(x - y) < 8;
+  B.forEach((a, i) => B.slice(0, i).forEach((b, j) => { if (q(a[3], b[3]) && q(a[1], b[1]) && Math.abs(a[0] - b[0]) < (a[2] + b[2]) / 2 + 45 || q(a[2], b[2]) && q(a[3], b[3]) && q(a[0], b[0]) && Math.abs(a[1] - b[1]) < (a[3] + b[3]) / 2 + 45) g[f(i)] = f(j); }));
+  return new Set(g.map((_, i) => f(i))).size;
+};
+window.covers = T => {
+  const s = SCENES.find(q => T >= q.start + .4 && T < q.end - .1); if (!s) return []; const out = [];
+  const vis = e => { let o = 1; for (let n = e; n && n.id !== 'stage'; n = n.parentElement) { const c = getComputedStyle(n); if (c.visibility === 'hidden') return 0; o *= +c.opacity; } return o; };
+  const name = e => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 28), E = [...s.cam.children].filter(e => e.classList.contains('e') && vis(e) > .5);
+  const words = E.map(e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), r = []; while (w.nextNode()) { const n = w.currentNode; if (!n.textContent.trim() || vis(n.parentElement) < .5) continue; const g = document.createRange(); g.selectNodeContents(n); const b = g.getBoundingClientRect(); if (b.width > 3) r.push([b, n.textContent.trim().slice(0, 28)]); } return r; });
+  E.forEach((a, i) => { if (a.classList.contains('t') || !(/box|chip|tag|win/.test(a.className) || a.querySelector('svg')) || !name(a)) return; const A = a.getBoundingClientRect();
+    for (let j = 0; j < i; j++) for (const [b, t] of words[j]) { const x = Math.min(A.right, b.right) - Math.max(A.left, b.left), y = Math.min(A.bottom, b.bottom) - Math.max(A.top, b.top); if (x > 0 && y > 0 && x * y > .15 * b.width * b.height) out.push(`covers: "${name(a)}" lies on "${t}"`); } });
+  const n = things(s); if (n > 9) out.push(`crowded: ${s.id} has over 9 things`);
+  return out;
+};
+window.lintStarts = () => {
+  const out = []; for (const s of SCENES) { seek(s.start + .35); let ok = false;
+    const vis = e => { let o = 1; for (let n = e; n && n.id !== 'stage'; n = n.parentElement) { const c = getComputedStyle(n); if (c.visibility === 'hidden') return 0; o *= +c.opacity; } return o; };
+    for (const e of s.cam.querySelectorAll('.e')) { if (vis(e) < .5) continue; const b = e.querySelector('.body'); if (b ? [...b.querySelectorAll('.ln>span')].some(q => vis(q) > .5 && q.offsetWidth > 3) : e.textContent.trim() || e.querySelector('svg')) { ok = true; break; } }
+    if (!ok) out.push(`${s.start.toFixed(1)}s empty start: ${s.id}`); }
+  return out;
+};
 window.lint = () => {
   const out = [], vis = e => { let o = 1; for (let n = e; n && n.id !== 'stage'; n = n.parentElement) { const c = getComputedStyle(n); if (c.visibility === 'hidden') return 0; o *= +c.opacity; } return o; };
   const R = [], w = document.createTreeWalker(document.getElementById('stage'), NodeFilter.SHOW_TEXT);

@@ -1,4 +1,7 @@
 window.MAP = {
+  style: 3,
+  chapters: [{title: 'A small memory', color: 'sub'}],
+  traveller: (s, x, y) => s.msg(x, y, 'price?'),
   title: 'Caching, the map',
   layers: [
     {name: 'reading', note: 'get an answer faster', color: 'sub', ideas: ['hit', 'miss']},

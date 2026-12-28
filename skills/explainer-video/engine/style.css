@@ -23,3 +23,11 @@ body{background:#0d1518;overflow:hidden;width:1920px;height:1080px;font-family:I
 .cite{font-size:22px;color:#81959599;color:#829696}
 .badge{border:2px solid var(--c);color:var(--c);border-radius:30px;padding:3px 16px;font-size:20px;font-weight:700;letter-spacing:.04em}
 .plane{border:3px solid var(--c);border-radius:26px;background:color-mix(in srgb,var(--c) 10%,#0e191df2)}
+.v3 #bg{background:radial-gradient(1500px 950px at 50% 42%,color-mix(in srgb,var(--a) var(--am,17%),#101a1e) 0,#0c1417 80%)}
+.v3 #bg::after{content:"";position:absolute;inset:0;background:radial-gradient(#ffffff10 1.5px,transparent 1.6px) 0 0/48px 48px}
+.v3.bg1 #bg::after{background:linear-gradient(#ffffff08 1px,transparent 1px) 0 0/64px 64px,linear-gradient(90deg,#ffffff08 1px,transparent 1px) 0 0/64px 64px}
+.v3.bg2 #bg::after{background:repeating-linear-gradient(135deg,#ffffff07 0 1px,transparent 1px 34px)}
+.v3.bg3 #bg::after{background:repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 40px)}
+.v3 .box:not(.dash):not(.shp){background:linear-gradient(170deg,color-mix(in srgb,var(--c) 30%,#0f1a1e),color-mix(in srgb,var(--c) 15%,#0f1a1e));box-shadow:0 14px 34px #0006}
+.shp{border:0;background:none}
+.prog{position:absolute;left:0;right:0;bottom:0;height:7px}.pg{position:absolute;top:0;height:7px;background:#ffffff1c}.pg i{display:block;height:7px;width:0;background:var(--a)}

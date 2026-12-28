@@ -10,6 +10,9 @@
 Text before the first `#` line is ignored. `say.json`: `{"kubectl": "cube control", "nginx": "engine x"}`;
 Kokoro phonemes also work: `"[word](/wˈɜɹd/)"`.
 
+Style 3 only: `{speed 0.88}` changes the pace until the next blank line or `{speed 1}`; put it at the start of a sentence.
+Style 3 makes the silences: about 1.1 s after a paragraph, 2 s after a scene. `{pause 0.4}` is added on top. A scene without words, like the card, gets none.
+
 ## Scene: `chN.js`
 
     scene('scene-id', s => { ... });
@@ -42,6 +45,15 @@ Colours `K`: `msg` orange, `ok` green, `sub` blue, `acc` violet, `warn` yellow, 
 Terminal lines are hidden until `.type(i, c, seconds)` or `.out(i, c)`; pass `{shown: 1}` for code that is there at once.
 `.hl(i, c, n)` highlights n lines and dims the others, `.unhl(c)` clears it.
 
+### Style 3: shapes, carrying, cards
+
+| Call | Notes |
+|---|---|
+| `s.server(label, x, y, w, h, color, {sub, size, ss})` | rack; also `s.worker` (robot, `.face(c, true)` = dead), `s.browser`, `s.db`. Behave like `box`: `color`, `shake`, `dim`, `pulse` |
+| `s.keep('job', e)` | in the old scene: this element goes on into the next one; it must still be visible at the scene's end |
+| `s.carry('job', e2, {d, quiet})` | in the next scene: `e2` starts where the kept element was and glides to its own x, y. Do not `show` it, do not move it before `d` (0.8 s) is over. Centred elements only. Keeps itself for the following scene |
+| `chapterCard()` | first scene of a chapter; the script starts with `# card` and `{pause 2}`. Keeps the traveller as `'job'` |
+
 ### Motion
 
 | Call | Effect |
@@ -69,7 +81,17 @@ Do not name a property `slot` on an element: the browser already uses it.
       layers: [{name: 'reading', note: 'get an answer faster', color: 'sub', ideas: ['hit', 'miss']}],
       ends: [['client', 'l', 0], ['database', 'r', 0]]};      // name, side, row
 
+For style 3 add to `MAP`: `style: 3`, `chapters: [{title, color}]` (index = chapter number, color = a name from `K`) and
+`traveller: (s, x, y) => element`, the travelling object for the chapter cards.
+
 2-4 layers, top to bottom. Ideas are numbered in layer order; set `first` on a layer when the learning order differs.
 
 - `mapStop('scene-id', learnedBefore, learnedNow, nextLayerIndexes)`: whole scene; needs the cues `tick` and `next`.
 - `const m = ideaMap(s)` inside a scene: `m.learned(names, c)`, `m.focus(c, layerIndexes, endNames)`, `m.all(c)`, `m.chips[name]`, `m.ends[name]`, `m.P[layerIndex]`. Good for walking one real request through all ideas with `s.look`.
+
+## Easy mistakes
+- `s.to(e, cue, {x})` takes the absolute x. With 0 the element leaves the screen.
+- `term.hl()` before `.out()` shows lines that should still be hidden.
+- An empty next-list in `mapStop` dims the whole map; give all layer indexes instead.
+- `s.pulse` resets the scale to 1. Do not name a cue `end`: it means the end of the scene.
+- After a change in `say.json`, make the speech of the affected chapters again.
