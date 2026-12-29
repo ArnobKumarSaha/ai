@@ -29,7 +29,9 @@ When I'm learning a topic and ask for md file(s) on it:
 # Workflow
 - Write `plan.md` at the repo root and get my approval before proceeding when: (a) any new feature, or (b) a refactor or bugfix over ~30 lines. Required even when plan mode is off; when plan mode is on, write plan.md as well.
 - Track complex tasks with a todo list.
-- Before declaring a change done, run the build (`go build ./...` / `make build`); report failures verbatim. Don't run tests unless I ask.
+- Before declaring a change done, run the build (`go build ./...` / `make build`); report failures verbatim. Run unit tests for touched packages; ask before e2e or full suites.
+- Agents: use subagents for searches across many files/repos or 2+ independent tasks. Do small tasks inline. Verify agent claims before reporting them.
+- Debugging: find the root cause with evidence before fixing. After 2 failed attempts, stop and report what was ruled out.
 
 # File access
 - Freely use grep/find/ls/cat — no need to ask.
@@ -45,9 +47,10 @@ When I'm learning a topic and ask for md file(s) on it:
 - Surface or handle errors — never swallow them.
 
 # Git
-- Default branch is `master`. Never commit directly to it.
+- Default branch is usually `master`; check `origin/HEAD`. Never commit directly to it.
 - Always work on a feature branch named `arnob-<desc>` (desc ≤12 chars, kebab-case); create it before committing.
 - Never hardcode, guess, or commit secrets, endpoints, or env values.
+- Never print Secret values, tokens or kubeconfigs; show key names only.
 - fmt: Run `make fmt` before commit. 
 - Commit: `git commit -m "<msg>" -s` (always `-s`)
 - NEVER add "🤖 Generated with Claude Code" or any Claude-authorship variant to commits, PR bodies, issue comments, or anything pushed to a remote.
